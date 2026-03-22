@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clima Automático</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 40px;
+            padding: 50px;
+            text-align: center;
+            width: 350px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+        }
+        .city { font-size: 1.5rem; font-weight: 500; margin-bottom: 5px; color: #38bdf8; }
+        .temp { font-size: 5.5rem; font-weight: 700; margin: 15px 0; letter-spacing: -3px; }
+        .info { opacity: 0.7; font-size: 0.9rem; margin-bottom: 20px; }
+        .loading-spinner { border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid #38bdf8; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card" id="card">
+        <div id="loader">
+            <div class="loading-spinner"></div>
+            <p style="margin-top: 15px; font-size: 0.8rem;">Detectando ubicación...</p>
+        </div>
+        <div id="content" style="display: none;">
+            <p class="city" id="locationName">Buscando...</p>
+            <h1 class="temp" id="temperature">--°</h1>
+            <p class="info" id="weatherDesc">Cargando datos...</p>
+        </div>
+    </div>
+
+    <script>
+        // 1. Pedir permiso de ubicación al navegador
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(async (position) => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+
+                try {
+                    // 2. Obtener el nombre de la ciudad (Reverse Geocoding gratuito)
+                    const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+                    const geoData = await geoRes.json();
+                    const city = geoData.address.city || geoData.address.town || geoData.address.village || "Ubicación desconocida";
+
+                    // 3. Obtener el clima de Open-Meteo
+                    const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+                    const weatherData = await weatherRes.json();
+                    
+                    // 4. Mostrar los datos
+                    document.getElementById('loader').style.display = 'none';
+                    document.getElementById('content').style.display = 'block';
+                    
+                    document.getElementById('locationName').innerText = city;
+                    document.getElementById('temperature').innerText = `${Math.round(weatherData.current_weather.temperature)}°`;
+                    document.getElementById('weatherDesc').innerText = `Viento: ${weatherData.current_weather.windspeed} km/h`;
+
+                } catch (error) {
+                    console.error(error);
+                    alert("Error al conectar con las APIs.");
+                }
+            }, () => {
+                alert("Debes permitir la ubicación para que esto funcione.");
+            });
+        } else {
+            alert("Tu navegador no soporta geolocalización.");
+        }
+    </script>
+</body>
+</html>
